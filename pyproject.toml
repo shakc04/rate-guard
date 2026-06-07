@@ -23,6 +23,10 @@ dev = [
     "httpx>=0.27",
     "freezegun>=1.4",
     "fastapi>=0.110",
+    # fakeredis backs the RedisStore tests in process, so the Redis code paths
+    # run in CI without a Redis server. It stays dev-only because production code
+    # talks to a real server through redis-py and never imports fakeredis.
+    "fakeredis>=2.20",
 ]
 
 [tool.hatch.build.targets.wheel]
