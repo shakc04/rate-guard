@@ -3,11 +3,13 @@ from rate_guard.store.base import RateLimiterStore
 from rate_guard.store.memory import MemoryStore
 from rate_guard.store.redis_store import RedisStore
 from rate_guard.token_bucket import TokenBucket
+from rate_guard.sliding_window import SlidingWindow
 
 __all__ = [
     "RateLimiter",
     "RateLimitResult",
     "TokenBucket",
+    "SlidingWindow",
     "RateLimiterStore",
     "MemoryStore",
     "RedisStore",
