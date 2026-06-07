@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "rate-guard"
 version = "0.1.0"
-description = "Token bucket and sliding window rate limiters with pluggable storage"
+description = "Token bucket, sliding window, and leaky bucket rate limiters with sync and async pluggable storage"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -35,4 +35,4 @@ packages = ["src/rate_guard"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src", "."]
-addopts = "--cov=rate_guard --cov-report=term-missing --cov-fail-under=85"
+addopts = "--cov=rate_guard --cov-report=term-missing --cov-fail-under=90"
