@@ -2,10 +2,12 @@ from rate_guard.base import RateLimiter, RateLimitResult
 from rate_guard.store.base import RateLimiterStore
 from rate_guard.store.memory import MemoryStore
 from rate_guard.store.redis_store import RedisStore
+from rate_guard.token_bucket import TokenBucket
 
 __all__ = [
     "RateLimiter",
     "RateLimitResult",
+    "TokenBucket",
     "RateLimiterStore",
     "MemoryStore",
     "RedisStore",
