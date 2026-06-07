@@ -38,6 +38,56 @@ def test_fails_on_second_limiter_and_reports_it():
         assert state["remaining"] == 0
 
 
+def test_same_family_windows_do_not_collide_when_composed():
+    store = MemoryStore()
+    with freeze_time("2026-01-01 00:00:00"):
+        first = SlidingWindow(
+            limit=3, window_seconds=60, store=store, namespace="first"
+        )
+        second = SlidingWindow(
+            limit=3, window_seconds=60, store=store, namespace="second"
+        )
+        composite = CompositeLimiter([first, second])
+
+        # Both limiters share the store and the caller key. If their counts ran
+        # together the chain would refuse on the second call, when the shared
+        # count reached four. With separate namespaces each holds its own count
+        # of three, so three calls pass and the fourth is the first refusal.
+        decisions = [composite.is_allowed("user")[0] for _ in range(3)]
+        assert decisions == [True, True, True]
+        assert composite.is_allowed("user")[0] is False
+
+
+def test_same_family_buckets_do_not_collide_when_composed():
+    store = MemoryStore()
+    with freeze_time("2026-01-01 00:00:00"):
+        first = TokenBucket(capacity=2, refill_rate=1.0, store=store, namespace="first")
+        second = TokenBucket(
+            capacity=2, refill_rate=1.0, store=store, namespace="second"
+        )
+        composite = CompositeLimiter([first, second])
+
+        decisions = [composite.is_allowed("user")[0] for _ in range(2)]
+        assert decisions == [True, True]
+        assert composite.is_allowed("user")[0] is False
+
+
+def test_namespace_isolates_limiters_sharing_a_store_and_key():
+    store = MemoryStore()
+    with freeze_time("2026-01-01 00:00:00"):
+        first = TokenBucket(capacity=1, refill_rate=1.0, store=store, namespace="first")
+        second = TokenBucket(
+            capacity=1, refill_rate=1.0, store=store, namespace="second"
+        )
+
+        assert first.is_allowed("user")[0] is True
+        assert first.is_allowed("user")[0] is False
+
+        # second shares the store and the key but carries its own namespace, so
+        # the first limiter draining its bucket leaves second untouched.
+        assert second.is_allowed("user")[0] is True
+
+
 def test_first_rejection_does_not_consume_later_limiters():
     store = MemoryStore()
     with freeze_time("2026-01-01 00:00:00"):

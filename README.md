@@ -77,16 +77,18 @@ Composite limiter. A CompositeLimiter chains several limiters and applies them i
 order, it returns the moment one of them refuses, and it reports the most
 restrictive of the results it has seen. Because it stops at the first refusal, a
 request blocked by an early limiter never reaches the limiters behind it and so
-does not draw down their allowance. Combine limiters that keep their state in
-different shapes, such as a token bucket and a sliding window, when they share a
-store and a key.
+does not draw down their allowance. When several limiters share a store and a
+caller key, give each one a distinct namespace so their stored counts stay
+separate, which is what lets two limiters of the same algorithm, such as a per
+second window and a per day window, sit in the same chain without overwriting each
+other.
 
 ```python
-from rate_guard import CompositeLimiter, TokenBucket, SlidingWindow, MemoryStore
+from rate_guard import CompositeLimiter, SlidingWindow, MemoryStore
 
 store = MemoryStore()
-per_second = TokenBucket(capacity=5, refill_rate=5.0, store=store)
-per_day = SlidingWindow(limit=10_000, window_seconds=86_400, store=store)
+per_second = SlidingWindow(limit=5, window_seconds=1, store=store, namespace="sec")
+per_day = SlidingWindow(limit=10_000, window_seconds=86_400, store=store, namespace="day")
 limiter = CompositeLimiter([per_second, per_day])
 
 allowed, state = limiter.is_allowed("user:42")

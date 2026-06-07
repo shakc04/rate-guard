@@ -10,6 +10,14 @@ def require_positive(name: str, value: float) -> None:
         raise ValueError(f"{name} must be positive, got {value}")
 
 
+def namespaced_key(namespace: str, key: str) -> str:
+    # An empty namespace leaves the store key untouched, so a lone limiter writes
+    # the same key it always has. A set namespace prefixes the key, which is what
+    # lets two limiters of the same algorithm share a store and a caller key
+    # without writing over each other's state inside a composite.
+    return f"{namespace}:{key}" if namespace else key
+
+
 def token_bucket_ttl(capacity: int, refill_rate: float) -> float:
     return capacity / refill_rate
 

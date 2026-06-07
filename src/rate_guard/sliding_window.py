@@ -4,6 +4,7 @@ import time
 
 from rate_guard._core import (
     evaluate_sliding_window,
+    namespaced_key,
     require_positive,
     sliding_window_keys,
 )
@@ -13,18 +14,23 @@ from rate_guard.store.base import RateLimiterStore
 
 class SlidingWindow(RateLimiter):
     def __init__(
-        self, limit: int, window_seconds: int, store: RateLimiterStore
+        self,
+        limit: int,
+        window_seconds: int,
+        store: RateLimiterStore,
+        namespace: str = "",
     ) -> None:
         require_positive("limit", limit)
         require_positive("window_seconds", window_seconds)
         super().__init__(store)
         self._limit = limit
         self._window_seconds = window_seconds
+        self._namespace = namespace
 
     def is_allowed(self, key: str) -> tuple[bool, RateLimitResult]:
         now = time.time()
         current_key, previous_key, window_start = sliding_window_keys(
-            key, self._window_seconds, now
+            namespaced_key(self._namespace, key), self._window_seconds, now
         )
 
         # Increment before checking so the count is reserved atomically. Two

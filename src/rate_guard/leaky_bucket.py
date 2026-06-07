@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 import time
 
+from rate_guard._core import namespaced_key
 from rate_guard.base import RateLimiter, RateLimitResult
 from rate_guard.store.base import RateLimiterStore
 
@@ -18,7 +19,11 @@ class LeakyBucket(RateLimiter):
     # depth still absorbs a burst up to capacity, but it does not hand back saved
     # allowance the way refilled tokens do, so the output stays smooth.
     def __init__(
-        self, capacity: int, drain_rate: float, store: RateLimiterStore
+        self,
+        capacity: int,
+        drain_rate: float,
+        store: RateLimiterStore,
+        namespace: str = "",
     ) -> None:
         if capacity <= 0:
             raise ValueError(f"capacity must be positive, got {capacity}")
@@ -27,10 +32,12 @@ class LeakyBucket(RateLimiter):
         super().__init__(store)
         self._capacity = capacity
         self._drain_rate = drain_rate
+        self._namespace = namespace
 
     def is_allowed(self, key: str) -> tuple[bool, RateLimitResult]:
         now = time.time()
-        state = self._store.get_bucket(key)
+        store_key = namespaced_key(self._namespace, key)
+        state = self._store.get_bucket(store_key)
         if state is None:
             queue_depth = 0.0
         else:
@@ -43,7 +50,7 @@ class LeakyBucket(RateLimiter):
             queue_depth += 1.0
 
         ttl_seconds = self._capacity / self._drain_rate
-        self._store.set_bucket(key, queue_depth, now, ttl_seconds)
+        self._store.set_bucket(store_key, queue_depth, now, ttl_seconds)
 
         # A partially filled slot still occupies the queue, so the depth is
         # rounded up before reporting how many slots remain free.
