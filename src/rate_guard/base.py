@@ -24,3 +24,9 @@ class RateLimiter(ABC):
         call records the attempt, so two calls with the same key are not
         independent reads.
         """
+
+
+class AsyncRateLimiter(ABC):
+    @abstractmethod
+    async def is_allowed(self, key: str) -> tuple[bool, RateLimitResult]:
+        ...
